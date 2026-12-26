@@ -299,6 +299,26 @@ class YtDlpResolverTest {
     }
 
     @Test
+    void chromeCookieCopyFailureIsDetectedAndExplained() {
+        String copyFailure = "ERROR: Could not copy Chrome cookie database. See  "
+                + "https://github.com/yt-dlp/yt-dlp/issues/7271  for more info\r\n"
+                + "ERROR: Could not copy Chrome cookie database. See  "
+                + "https://github.com/yt-dlp/yt-dlp/issues/7271  for more info\r\n";
+        assertTrue(YtDlpResolver.isCookieFailure(copyFailure));
+        assertTrue(YtDlpResolver.isCookieFailure(
+                "ERROR: 'C:\\cookies.txt' does not look like a Netscape format cookies file"));
+        assertTrue(YtDlpResolver.isCookieFailure("ERROR: Failed to open cookie database"));
+        assertTrue(YtDlpResolver.isCookieFailure("ERROR: could not read cookies: Permission denied"));
+        assertFalse(YtDlpResolver.isCookieFailure(
+                "ERROR: unable to download video data: HTTP Error 403: Forbidden"));
+
+        String message = YtDlpResolver.describeFailure(copyFailure, 1).toLowerCase();
+        assertTrue(message.contains("cookies.txt"));
+        assertTrue(message.contains("off"));
+        assertFalse(message.contains("issues/7271"));
+    }
+
+    @Test
     void resolvedStreamBlankChecks() {
         YtDlpResolver.ResolvedStream blank = new YtDlpResolver.ResolvedStream("t", 0L, " ", "", "ua", 0, 0);
         assertFalse(blank.hasVideo());

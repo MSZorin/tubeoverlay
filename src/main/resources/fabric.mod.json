@@ -3,10 +3,15 @@
   "id": "tubeoverlay",
   "version": "${version}",
   "name": "TubeOverlay",
-  "description": "Search YouTube from Minecraft, open the official watch page in your browser by default, or opt into an experimental in-game overlay with external yt-dlp and FFmpeg.",
+  "description": "Search YouTube from Minecraft and watch videos in a draggable, resizable overlay using external yt-dlp and FFmpeg, or open the official watch page in your browser.",
   "authors": [
-    "TubeOverlay contributors"
+    "MusoZorin"
   ],
+  "contact": {
+    "homepage": "https://github.com/MSZorin/tubeoverlay",
+    "sources": "https://github.com/MSZorin/tubeoverlay",
+    "issues": "https://github.com/MSZorin/tubeoverlay/issues"
+  },
   "license": "MIT",
   "environment": "client",
   "entrypoints": {

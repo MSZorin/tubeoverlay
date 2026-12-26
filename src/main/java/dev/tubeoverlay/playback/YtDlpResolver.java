@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.tubeoverlay.TubeOverlayClient;
 import dev.tubeoverlay.youtube.YouTubeClient;
 
 import java.io.IOException;
@@ -213,8 +214,9 @@ public final class YtDlpResolver {
     }
 
     /**
-     * True when yt-dlp failed only because it could not decrypt the browser cookies.
-     * Chrome and other browsers can lock their cookie store this way.
+     * True when yt-dlp failed only because it could not load the configured cookies. Browsers
+     * can lock their cookie store or encrypt it in a way yt-dlp cannot read (issue 7271), and
+     * a bad cookies.txt file is reported the same way.
      * Public for unit tests.
      */
     public static boolean isCookieFailure(String stderr) {
@@ -222,9 +224,26 @@ public final class YtDlpResolver {
             return false;
         }
         String lower = stderr.toLowerCase(java.util.Locale.ROOT);
-        return lower.contains("failed to decrypt")
+        if (lower.contains("failed to decrypt")
                 || lower.contains("could not decrypt cookies")
-                || lower.contains("failed to decrypt with dpapi");
+                || lower.contains("decrypting cookie failed")
+                || lower.contains("does not look like a netscape format cookies file")) {
+            return true;
+        }
+        if (lower.contains("cookie")) {
+            return lower.contains("could not copy")
+                    || lower.contains("unable to copy")
+                    || lower.contains("failed to copy")
+                    || lower.contains("could not read")
+                    || lower.contains("failed to read")
+                    || lower.contains("could not open")
+                    || lower.contains("failed to open")
+                    || lower.contains("cookie database")
+                    || lower.contains("permission denied")
+                    || lower.contains("database is locked")
+                    || lower.contains("issues/7271");
+        }
+        return false;
     }
 
     /**
@@ -235,8 +254,9 @@ public final class YtDlpResolver {
         String compact = stderr == null ? "" : stderr.replace('\r', ' ').replaceAll(" {2,}", " ").trim();
         String lower = compact.toLowerCase(java.util.Locale.ROOT);
         if (isCookieFailure(compact)) {
-            return "yt-dlp could not read the cookies from the browser on this PC. Set Cookies to Off, "
-                    + "or use a cookies.txt file. yt-dlp issue 10927 has more details.";
+            return "yt-dlp could not read the configured cookies. Set Cookies to Off in Settings, or use a "
+                    + "cookies.txt file with valid browser cookies. If the video then asks for a sign-in check, "
+                    + "update yt-dlp and try again.";
         }
         if (lower.contains("confirm you") && lower.contains("not a bot") || lower.contains("sign in to confirm")) {
             return "YouTube asked yt-dlp for a sign-in check (bot check). Sign in to YouTube in your browser, "
@@ -270,12 +290,15 @@ public final class YtDlpResolver {
         Run run = runCommand(buildCommand(executable, item.watchUrl(), maxHeight, cookiesBrowser, cookiesFile), executable);
 
         if (run.exitCode() != 0 && wantsCookies(cookiesBrowser, cookiesFile) && isCookieFailure(run.stderr())) {
-            // The browser cookie store can be locked. A second try without cookies often still works.
+            // Browser cookie stores can be locked or encrypted (yt-dlp issue 7271), and a bad
+            // cookies.txt file fails the same way. Public videos still resolve without cookies.
+            TubeOverlayClient.LOGGER.warn("yt-dlp could not use the configured cookies for {}. "
+                    + "Retrying without cookies.", item.videoId());
             Run retry = runCommand(buildCommand(executable, item.watchUrl(), maxHeight, "", ""), executable);
             if (retry.exitCode() == 0) {
                 return parseResolved(retry.stdout(), item.title());
             }
-            throw new YtDlpException("yt-dlp could not read the browser cookies: "
+            throw new YtDlpException("The configured cookies could not be used, and the retry without cookies failed: "
                     + describeFailure(retry.stderr(), retry.exitCode()));
         }
         if (run.exitCode() != 0) {

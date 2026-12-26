@@ -1,17 +1,27 @@
+# Gradle and build output
 .gradle/
 build/
 out/
+bin/
+
+# Local Minecraft runs and logs
 run/
+logs/
+*.log
+*.log.gz
+
+# IDE files
 .idea/
 *.iml
 *.ipr
 *.iws
 .vscode/
-bin/
-*.log
-build/
-.gradle/
-logs/
-run/
+
+# Local mod config and tokens (never commit secrets)
+tubeoverlay.json
+tubeoverlay-tokens.json
+*.tmp
+
+# Local attachments and tool folders
 .cloud-attachments/
 .freebuff/

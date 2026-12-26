@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.tubeoverlay.TubeOverlayClient;
+import dev.tubeoverlay.playback.YtDlpResolver;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -59,7 +61,7 @@ public final class YtDlpSearch {
         command.add("--no-warnings");
         command.add("--no-progress");
         command.add("--dump-json");
-        dev.tubeoverlay.playback.YtDlpResolver.addCookies(command, cookiesBrowser, cookiesFile);
+        YtDlpResolver.addCookies(command, cookiesBrowser, cookiesFile);
         command.add("ytsearch" + count + ":" + cleaned);
         return command;
     }
@@ -84,22 +86,22 @@ public final class YtDlpSearch {
         }
         Run run = runCommand(command);
 
-        if (run.exitCode() != 0 && dev.tubeoverlay.playback.YtDlpResolver.wantsCookies(cookiesBrowser, cookiesFile)
-                && dev.tubeoverlay.playback.YtDlpResolver.isCookieFailure(run.stderr())) {
-            // Browsers can lock their cookie store. A plain search still works without cookies.
+        if (run.exitCode() != 0 && YtDlpResolver.wantsCookies(cookiesBrowser, cookiesFile)
+                && YtDlpResolver.isCookieFailure(run.stderr())) {
+            // Browsers can lock or encrypt their cookie store, and a bad cookies file fails the
+            // same way. A plain search still works without cookies.
+            TubeOverlayClient.LOGGER.warn("yt-dlp could not use the configured cookies for the search. "
+                    + "Retrying without cookies.");
             Run retry = runCommand(buildCommand(ytDlpPath, query, limit, "", ""));
             if (retry.exitCode() == 0) {
                 return parseSearchJson(retry.stdout(), query);
             }
-            throw new YtDlpSearchException("yt-dlp could not read the browser cookies. Set Cookies to Off in Settings, "
-                    + "or use a cookies.txt file. "
-                    + dev.tubeoverlay.playback.YtDlpResolver.describeFailure(retry.stderr(), retry.exitCode())
-                    + " In Settings you can switch search back to an API key.");
+            throw new YtDlpSearchException("The configured cookies could not be used, and the retry without cookies failed: "
+                    + YtDlpResolver.describeFailure(retry.stderr(), retry.exitCode()));
         }
         if (run.exitCode() != 0) {
             throw new YtDlpSearchException("yt-dlp search failed: "
-                    + dev.tubeoverlay.playback.YtDlpResolver.describeFailure(run.stderr(), run.exitCode())
-                    + " In Settings you can switch search back to an API key.");
+                    + YtDlpResolver.describeFailure(run.stderr(), run.exitCode()));
         }
         return parseSearchJson(run.stdout(), query);
     }
