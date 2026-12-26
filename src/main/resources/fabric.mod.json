@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "tubeoverlay",
+  "version": "${version}",
+  "name": "TubeOverlay",
+  "description": "Search YouTube from Minecraft, open the official watch page in your browser by default, or opt into an experimental in-game overlay with external yt-dlp and FFmpeg.",
+  "authors": [
+    "TubeOverlay contributors"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.tubeoverlay.TubeOverlayClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.4.1",
+    "java": ">=25",
+    "fabric-api": ">=0.170.0"
+  }
+}

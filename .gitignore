@@ -1,0 +1,17 @@
+.gradle/
+build/
+out/
+run/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+bin/
+*.log
+build/
+.gradle/
+logs/
+run/
+.cloud-attachments/
+.freebuff/
